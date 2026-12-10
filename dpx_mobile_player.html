@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KENWOOD DPX Series Mobile Player</title>
+<style>
+  :root {
+    --illum-color: #1e90ff;
+    --illum-glow: rgba(30, 144, 255, 0.88);
+    --vfd-main: #22d3ee;
+    --vfd-mid: #2563eb;
+    --vfd-low: #1e40af;
+    --acrylic-tint: rgba(0, 0, 0, 0);
+    --unit-scale: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 50% 35%, #1c2028 0%, #090b0e 75%);
+    color: #fff;
+    font-family: 'Arial Narrow', 'DIN Alternate', 'Segoe UI', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: 46px 8px 10px;
+    overflow-x: hidden;
+  }
+
+  .menu-toggle-btn {
+    position: fixed;
+    top: 6px;
+    left: 6px;
+    z-index: 250;
+    background: rgba(18, 21, 27, 0.92);
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  }
+
+  .top-toolbar {
+    position: fixed;
+    top: 38px;
+    left: 6px;
+    right: 6px;
+    display: none;
+    flex-wrap: wrap;
+    gap: 5px;
+    background: rgba(18, 21, 27, 0.96);
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #3a414d;
+    z-index: 220;
+    align-items: center;
+    font-size: 11px;
+    max-width: 980px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    margin: 0 auto;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+  }
+  .top-toolbar.open {
+    display: flex;
+  }
+  .top-toolbar select,
+  .top-toolbar button,
+  .top-toolbar label {
+    background: #272c36;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    padding: 4px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .top-toolbar button:hover,
+  .top-toolbar label:hover {
+    background: #373e4c;
+  }
+  .top-toolbar button.active {
+    background: #0369a1;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .top-toolbar button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: #1e232b;
+    border: 1px solid #3f4754;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .color-chip input[type="color"] {
+    width: 16px;
+    height: 15px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="file"] { display: none; }
+
+  .headunit-wrap {
+    width: 100%;
+    max-width: calc(860px * var(--unit-scale));
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 0;
+  }
+
+  .headunit-2din {
+    width: calc(860px * var(--unit-scale));
+    max-width: 100%;
+    aspect-ratio: 860 / 455;
+    max-height: calc((100dvh - 58px) * var(--unit-scale));
+    border-radius: 10px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow:
+      0 28px 70px rgba(0, 0, 0, 0.94),
+      0 6px 16px rgba(0, 0, 0, 0.75);
+  }
+
+  /* モバイル横画面（高さが低い環境）での貫通・はみ出し防止 */
+  @media (orientation: landscape) and (max-height: 520px) {
+    body {
+      padding: 36px 8px 6px;
+    }
+    .menu-toggle-btn {
+      top: 4px;
+      left: 6px;
+      padding: 3px 8px;
+      font-size: 10px;
+    }
+    .top-toolbar {
+      top: 30px;
+      max-height: calc(100dvh - 36px);
+    }
+    .headunit-2din {
+      max-height: calc((100dvh - 44px) * var(--unit-scale));
+      width: auto;
+      max-width: calc((100dvh - 44px) * var(--unit-scale) * (860 / 455));
+    }
+  }
+
+  .hw-btn {
+    cursor: pointer;
+    font-family: 'Arial Narrow', 'DIN Alternate', 'Segoe UI', sans-serif;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    font-size: clamp(8px, 1.25vw, 11.5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.05s, filter 0.1s;
+    padding: 1px 2px;
+    line-height: 1;
+    min-height: 0;
+  }
+  .hw-btn:active {
+    transform: translateY(1px);
+    filter: brightness(0.9);
+  }
+
+  .btn-chrome {
+    background: linear-gradient(160deg, #ffffff 0%, #dce2ea 22%, #9aa2ad 50%, #f8fafc 64%, #767d87 88%, #c4cad2 100%);
+    border: 1px solid #475569;
+    color: #0f172a;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.9);
+  }
+  .btn-dark {
+    background: linear-gradient(160deg, #3b414c 0%, #1d2128 45%, #111318 85%, #2b3038 100%);
+    border: 1px solid #4b5563;
+    color: #e2e8f0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.75), inset 0 1px 1px rgba(255,255,255,0.22);
+  }
+  .btn-green-lit {
+    background: linear-gradient(180deg, #273028 0%, #131814 100%);
+    border: 1px solid #4d7c0f;
+    color: #a3e635;
+    text-shadow: 0 0 6px rgba(163, 230, 53, 0.85);
+    box-shadow: 0 2px 3px rgba(0,0,0,0.7), inset 0 0 6px rgba(132, 204, 22, 0.25);
+  }
+  .btn-blue-skel {
+    background: linear-gradient(160deg, rgba(224,242,254,0.92) 0%, rgba(125,211,252,0.85) 45%, rgba(14,165,233,0.9) 100%);
+    border: 1px solid #0284c7;
+    color: #082f49;
+    box-shadow: 0 2px 4px rgba(8,47,73,0.65), inset 0 1px 1px rgba(255,255,255,0.9);
+  }
+
+  /* flexアイテム内で確実に縮むよう min-height / min-width を制限 */
+  .vfd-mount-slot {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .vfd-screen-box {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    background: #03050a;
+    border-radius: 5px;
+    border: 1px solid #1e293b;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 32px rgba(0, 0, 0, 1);
+    cursor: pointer;
+  }
+  .vfd-acrylic-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--acrylic-tint);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    transition: background 0.25s;
+  }
+  .vfd-screen-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 30%, transparent 52%);
+    pointer-events: none;
+  }
+  #dpxCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  /* 1. DPX-5200M */
+  .face-5200m {
+    width: 100%;
+    height: 100%;
+    padding: 2%;
+    background: linear-gradient(180deg, #dfe4ea 0%, #b4bac2 38%, #747a84 86%, #494e56 100%);
+    border: 2px solid #454a52;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .f52-top {
+    height: 13.5%;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #c6ccd4 0%, #848b94 100%);
+    border-radius: 6px;
+    border: 1px solid #5c626b;
+    padding: 0 1.4%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5%;
+  }
+  .f52-slot {
+    flex: 1;
+    height: 66%;
+    background: #12151a;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 6px #000;
+  }
+  .f52-slot-line {
+    width: 88%;
+    height: 22%;
+    background: #040507;
+    border-bottom: 1px solid #3f454e;
+  }
+  .f52-mid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    gap: 1.2%;
+    margin: 1% 0;
+  }
+  .f52-left {
+    width: 16.5%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    gap: 5%;
+    align-items: center;
+  }
+  .f52-left-col {
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .f52-left-col .hw-btn { border-radius: 5px; flex: 1 1 0; }
+  .f52-arc {
+    width: 24%;
+    height: 74%;
+    border-radius: 0 90px 90px 0;
+    border-right: 6px solid var(--illum-color);
+    box-shadow: 5px 0 18px var(--illum-glow), inset -3px 0 12px var(--illum-glow);
+    background: radial-gradient(circle at 100% 50%, var(--illum-glow), transparent 75%);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 2px;
+    writing-mode: vertical-rl;
+    font-size: 8px;
+    font-weight: 900;
+  }
+  .f52-vfd-frame {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    background: linear-gradient(155deg, #2d323c 0%, #101318 100%);
+    border-radius: 8px;
+    padding: 1.2%;
+    border: 2px solid #424852;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .f52-vfd-hdr {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 6px 3px;
+    font-size: clamp(8px, 1.2vw, 11px);
+    font-weight: 900;
+  }
+  .f52-right {
+    width: 12.5%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .f52-circle-att {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    position: relative;
+  }
+  .f52-circle-att::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    border: 1.5px solid var(--illum-color);
+    box-shadow: 0 0 6px var(--illum-glow);
+  }
+  .f52-rwin {
+    width: 86%;
+    height: 33%;
+    min-height: 0;
+    background: #0b101a;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(7px, 1vw, 8.5px);
+    font-weight: 800;
+    color: #7dd3fc;
+    overflow: hidden;
+  }
+  .f52-rstack {
+    width: 95%;
+    height: 36%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .f52-rstack .hw-btn { flex: 1 1 0; border-radius: 4px; }
+  .f52-bot {
+    height: 11.5%;
+    flex-shrink: 0;
+    display: flex;
+    gap: 1.2%;
+    padding: 0 2%;
+  }
+  .f52-bot .hw-btn { flex: 1; border-radius: 4px; }
+
+  /* 2. DPX-9000 / DPX-8000MJ */
+  .face-9000 {
+    width: 100%;
+    height: 100%;
+    padding: 1.6% 1.8%;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .face-9000.is-9000 {
+    background: linear-gradient(180deg, #272b33 0%, #121418 45%, #090a0d 100%);
+    border: 2px solid #3f4652;
+  }
+  .face-9000.is-8000 {
+    background: linear-gradient(180deg, #cfd5dd 0%, #9aa2ae 45%, #6c737e 100%);
+    border: 2px solid #525864;
+  }
+  .f9-top-bar {
+    height: 12%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2%;
+  }
+  .f9-illum-wing {
+    width: 33%;
+    height: 62%;
+    background: linear-gradient(180deg, #38bdf8 0%, var(--illum-color) 65%, #1d4ed8 100%);
+    box-shadow: 0 0 14px var(--illum-glow), inset 0 1px 2px rgba(255,255,255,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(6.5px, 1vw, 8.5px);
+    font-weight: 900;
+    color: #f8fafc;
+    letter-spacing: 0.5px;
+  }
+  .f9-illum-wing.left { border-radius: 12px 4px 14px 4px; }
+  .f9-illum-wing.right { border-radius: 4px 12px 4px 14px; }
+  .f9-kenwood-center {
+    font-size: clamp(10px, 1.7vw, 15px);
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    color: #f8fafc;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+  }
+  .face-9000.is-8000 .f9-kenwood-center {
+    color: #1e293b;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+  }
+  .f9-main-hull {
+    flex: 1 1 0;
+    min-height: 0;
+    background: linear-gradient(180deg, #161920 0%, #090b0e 100%);
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    padding: 1.2% 1.4%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: inset 0 0 18px rgba(0,0,0,0.95), 0 0 8px rgba(255,255,255,0.15);
+    overflow: hidden;
+  }
+  .f9-upper-deck {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 1.4%;
+  }
+  .f9-left-col {
+    width: 11.5%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .f9-btn-dsp { height: 16%; border-radius: 10px 4px 4px 4px; }
+  .f9-vol-rocker {
+    height: 44%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #64748b;
+  }
+  .f9-vol-rocker .hw-btn { flex: 1 1 0; border: none; border-radius: 0; }
+  .f9-vol-rocker .hw-btn:first-child { border-bottom: 1px solid #475569; }
+  .f9-btn-att { height: 16%; border-radius: 4px; }
+  .f9-btn-aud { height: 16%; border-radius: 4px 4px 4px 10px; }
+
+  .f9-vfd-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .f9-vfd-top-meta {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 6px 2px;
+    font-size: clamp(8px, 1.2vw, 11px);
+    font-weight: 900;
+    color: #e2e8f0;
+  }
+  .f9-vfd-bot-meta {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 2px 6px 0;
+    font-size: clamp(6.5px, 0.9vw, 8px);
+    font-weight: 800;
+    color: #94a3b8;
+  }
+
+  .f9-right-col {
+    width: 11.5%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .f9-btn-pwr {
+    height: 14%;
+    border-radius: 4px 10px 4px 4px;
+    background: linear-gradient(180deg, #38bdf8, #1d4ed8);
+    border: 1px solid #60a5fa;
+    color: #fff;
+  }
+  .f9-angle-rocker {
+    height: 44%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #64748b;
+  }
+  .f9-angle-rocker .hw-btn { flex: 1 1 0; border: none; border-radius: 0; }
+  .f9-angle-rocker .hw-btn:first-child { border-bottom: 1px solid #475569; }
+  .f9-btn-fnc { height: 15%; border-radius: 4px; }
+  .f9-tuner-pair {
+    height: 19%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .f9-tuner-pair .hw-btn { flex: 1 1 0; border-radius: 4px; }
+
+  .f9-lower-deck {
+    height: 15.5%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 1%;
+    padding-top: 3px;
+  }
+  .f9-dir-btn { width: 7%; height: 86%; border-radius: 4px 4px 4px 10px; }
+  .f9-preset-bank {
+    flex: 1;
+    height: 92%;
+    display: flex;
+    gap: 4px;
+    background: #0c0e12;
+    padding: 3px 5px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+  }
+  .f9-preset-btn {
+    flex: 1;
+    height: 100%;
+    border-radius: 3px;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 2px;
+  }
+  .f9-preset-btn::before {
+    content: "";
+    width: 65%;
+    height: 3px;
+    border-radius: 2px;
+    background: #a3e635;
+    box-shadow: 0 0 6px #84cc16;
+    margin-bottom: 2px;
+  }
+  .f9-transport-group {
+    width: 24%;
+    height: 94%;
+    display: flex;
+    gap: 4px;
+    background: #1a1e26;
+    padding: 3px 5px;
+    border-radius: 8px;
+    border: 1px solid #475569;
+  }
+  .f9-transport-group .hw-btn { flex: 1; border-radius: 5px; }
+
+  /* 3. DPX-6100MD / DPX-7100MDi */
+  .face-6171 {
+    width: 100%;
+    height: 100%;
+    padding: 1.5% 1.8%;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .face-6171.is-6100 {
+    background: linear-gradient(180deg, #d4d9e0 0%, #9ca3af 52%, #6b7280 100%);
+    border: 2px solid #4b5563;
+  }
+  .face-6171.is-7100 {
+    background:
+      linear-gradient(135deg, rgba(186, 230, 253, 0.42) 0%, rgba(14, 165, 233, 0.25) 45%, rgba(3, 105, 161, 0.55) 100%),
+      linear-gradient(180deg, #0c4a6e 0%, #082f49 60%, #041d2e 100%);
+    border: 3px solid #38bdf8;
+    box-shadow:
+      inset 0 0 22px rgba(125, 211, 252, 0.55),
+      inset 0 2px 4px rgba(255, 255, 255, 0.7),
+      0 0 28px rgba(14, 165, 233, 0.35);
+  }
+  .f67-top-mech {
+    height: 17.5%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5%;
+    padding: 0 1%;
+  }
+  .f67-ej-btn { width: 12%; height: 55%; border-radius: 4px; }
+  .f67-md-bay {
+    flex: 1;
+    height: 88%;
+    background: linear-gradient(180deg, #1f242d 0%, #0d1015 100%);
+    border: 1px solid #475569;
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 8px;
+  }
+  .f67-md-shutter {
+    width: 72%;
+    height: 48%;
+    background: #2b303a;
+    border: 1px solid #64748b;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(6px, 0.9vw, 8px);
+    font-weight: 900;
+    color: #cbd5e1;
+    letter-spacing: 0.8px;
+  }
+  .f67-center-led {
+    width: 24%;
+    height: 28%;
+    border-radius: 3px;
+    background: var(--illum-color);
+    box-shadow: 0 0 12px var(--illum-glow), inset 0 1px 1px rgba(255,255,255,0.85);
+  }
+  .f67-mid-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    border-radius: 10px;
+    padding: 1.4% 1.6%;
+    display: flex;
+    align-items: stretch;
+    gap: 1.4%;
+    overflow: hidden;
+  }
+  .face-6171.is-6100 .f67-mid-panel {
+    background: linear-gradient(180deg, #1b1e24 0%, #090a0d 100%);
+    border: 2px solid #64748b;
+  }
+  .face-6171.is-7100 .f67-mid-panel {
+    background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 55%, #94a3b8 100%);
+    border: 2px solid #bae6fd;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+  }
+  .f67-left {
+    width: 11%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .f67-left-top { height: 15%; border-radius: 4px; }
+  .f67-vol-rocker {
+    height: 42%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid #475569;
+  }
+  .f67-vol-rocker .hw-btn { flex: 1 1 0; border: none; border-radius: 0; }
+  .f67-vol-rocker .hw-btn:first-child { border-bottom: 1px solid #64748b; }
+  .f67-left-sub { height: 16%; border-radius: 4px; }
+
+  .f67-center-vfd {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .f67-vfd-top-tag {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px 2px;
+    font-size: clamp(7px, 1.05vw, 9.5px);
+    font-weight: 900;
+    color: #94a3b8;
+  }
+  .face-6171.is-7100 .f67-vfd-top-tag { color: #0369a1; }
+  .f67-model-foot {
+    flex-shrink: 0;
+    text-align: center;
+    font-size: clamp(7.5px, 1.1vw, 10px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    padding-top: 2px;
+    color: #cbd5e1;
+  }
+  .face-6171.is-7100 .f67-model-foot { color: #0f172a; }
+
+  .f67-right {
+    width: 11%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .f67-right .hw-btn { flex: 1 1 0; border-radius: 4px; }
+
+  .f67-bottom-bar {
+    height: 12%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.2%;
+    padding: 0 3%;
+  }
+  .f67-preset-trio {
+    flex: 1;
+    height: 88%;
+    display: flex;
+    gap: 4px;
+  }
+  .f67-preset-trio .hw-btn { flex: 1; border-radius: 4px; }
+  .f67-kenwood-badge {
+    width: 18%;
+    height: 94%;
+    background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+    border: 2px solid #334155;
+    border-radius: 4px;
+    color: #0f172a;
+    font-size: clamp(9px, 1.4vw, 13px);
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+  }
+
+  /* 4. DPX-440 */
+  .face-440 {
+    width: 100%;
+    height: 100%;
+    padding: 1.6% 2%;
+    background: linear-gradient(180deg, #d1d5db 0%, #9ca3af 55%, #6b7280 100%);
+    border: 2px solid #4b5563;
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .f44-top-slot {
+    height: 14%;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #1f2937 0%, #090d16 100%);
+    border-radius: 7px;
+    border: 1px solid #374151;
+    padding: 0 2%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2%;
+  }
+  .f44-cd-mouth {
+    flex: 1;
+    height: 26%;
+    background: #020305;
+    border-radius: 3px;
+    border-bottom: 1px solid #4b5563;
+  }
+  .f44-ej { width: 8%; height: 56%; border-radius: 3px; }
+  .f44-mid-face {
+    flex: 1 1 0;
+    min-height: 0;
+    background: linear-gradient(180deg, #181a20 0%, #090a0d 100%);
+    border-radius: 10px;
+    border: 2px solid #374151;
+    padding: 1.4% 1.8%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .f44-brand-row {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px;
+    font-size: clamp(8px, 1.2vw, 11px);
+    font-weight: 900;
+    color: #f3f4f6;
+  }
+  .f44-center-strip {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 1.6%;
+    overflow: hidden;
+  }
+  .f44-side-col {
+    width: 12%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .f44-side-col .hw-btn { flex: 1 1 0; border-radius: 4px; }
+  .f44-vfd-purple-box {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 3px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #3b0764 0%, #1e1b4b 100%);
+    border: 1px solid #7e22ce;
+    box-shadow: 0 0 18px rgba(147, 51, 234, 0.45), inset 0 0 12px rgba(168, 85, 247, 0.4);
+    overflow: hidden;
+  }
+  .f44-model-caption {
+    flex-shrink: 0;
+    text-align: center;
+    font-size: clamp(7.5px, 1.1vw, 9.5px);
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #d1d5db;
+  }
+  .f44-bottom-strip {
+    height: 11%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 1%;
+    padding: 0 4%;
+  }
+  .f44-bottom-strip .hw-btn { flex: 1; height: 88%; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+  <button class="menu-toggle-btn" id="btnToggleMenu">☰ メニュー / 入力</button>
+
+  <div class="top-toolbar" id="topToolbar">
+    <span>機種:</span>
+    <select id="modelSelector">
+      <option value="dpx-5200m">KENWOOD DPX-5200M</option>
+      <option value="dpx-9000">KENWOOD DPX-9000</option>
+      <option value="dpx-8000mj">KENWOOD DPX-8000MJ</option>
+      <option value="dpx-7100mdi">KENWOOD DPX-7100MDi</option>
+      <option value="dpx-6100md">KENWOOD DPX-6100MD</option>
+      <option value="dpx-440">KENWOOD DPX-440</option>
+    </select>
+
+    <button id="btnMicInput">🎤 マイク入力</button>
+    <button id="btnCapturePC">🖥️ PC音声</button>
+
+    <label for="audioFileInput">📁 音楽ファイル</label>
+    <input type="file" id="audioFileInput" accept="audio/*">
+
+    <button id="btnPlayPause" disabled>▶ / ❚❚</button>
+
+    <label style="border:none; background:transparent; padding:0; display:inline-flex; align-items:center; gap:3px; cursor:default;">
+      <span>サイズ:</span>
+      <input type="range" id="unitScaleRange" min="70" max="115" value="100" style="width:58px;">
+      <span id="unitScaleLabel" style="color:#7dd3fc;">100%</span>
+    </label>
+    <button id="btnResetScale" title="サイズを100%に戻す">リセット</button>
+
+    <label style="border:none; background:transparent; padding:0; display:inline-flex; align-items:center; gap:3px; cursor:default;">
+      <span>カット:</span>
+      <input type="range" id="noiseGateRange" min="0" max="70" value="22" style="width:56px;">
+    </label>
+
+    <select id="patternSelect" title="表示パターン切替">
+      <option value="0">表示: 3D-PERSP</option>
+      <option value="1">表示: BOTTOM-UP</option>
+      <option value="2">表示: TOP-DOWN</option>
+      <option value="3">表示: MIRROR</option>
+    </select>
+
+    <select id="subModeSelect" title="サブ表示切替">
+      <option value="elapsed">情報: 経過時間</option>
+      <option value="datetime">情報: 日付曜日時刻</option>
+      <option value="dolphin">情報: イルカ</option>
+    </select>
+
+    <select id="dspEqSelect" title="DSP EQプリセット">
+      <option value="flat">EQ: FLAT</option>
+      <option value="rock">EQ: ROCK</option>
+      <option value="pop">EQ: POP</option>
+      <option value="jazz">EQ: JAZZ</option>
+      <option value="club">EQ: CLUB</option>
+    </select>
+
+    <select id="dspSpaceSelect" title="DSP 音場/残響">
+      <option value="off">DSP場: OFF</option>
+      <option value="room">DSP場: ROOM</option>
+      <option value="hall">DSP場: HALL</option>
+      <option value="live">DSP場: LIVE</option>
+      <option value="church">DSP場: CHURCH</option>
+    </select>
+
+    <select id="colorPresetSelect" title="36色カラープリセット"></select>
+
+    <span class="color-chip">MAIN<input type="color" id="pickMain" value="#22d3ee"></span>
+    <span class="color-chip">MID<input type="color" id="pickMid" value="#2563eb"></span>
+    <span class="color-chip">ILLUMI<input type="color" id="pickIllum" value="#1e90ff"></span>
+
+    <span id="volStatusText" style="color:#7dd3fc; font-weight:bold;">VOL 20</span>
+  </div>
+
+  <div class="headunit-wrap">
+    <div class="headunit-2din" id="headunitHost"></div>
+  </div>
+
+  <div id="vfdPool" style="display:none;">
+    <div class="vfd-screen-box" id="vfdScreenBox" title="クリックで表示パターン切替">
+      <canvas id="dpxCanvas" width="320" height="128"></canvas>
+      <div class="vfd-acrylic-overlay" id="vfdAcrylicOverlay"></div>
+    </div>
+  </div>
+
+  <audio id="audioPlayer"></audio>
+
+<script>
+  const COLOR_PRESETS_36 = [
+    { id: "c01", name: "01. OCEAN BLUE",     main: "#22d3ee", mid: "#2563eb", low: "#1e40af", illum: "#1e90ff" },
+    { id: "c02", name: "02. COBALT BLUE",    main: "#60a5fa", mid: "#1d4ed8", low: "#172554", illum: "#2563eb" },
+    { id: "c03", name: "03. ICE CYAN",       main: "#a5f3fc", mid: "#06b6d4", low: "#0e7490", illum: "#22d3ee" },
+    { id: "c04", name: "04. ELECTRIC AQUA",  main: "#2dd4bf", mid: "#0d9488", low: "#115e59", illum: "#14b8a6" },
+    { id: "c05", name: "05. SAPPHIRE",       main: "#93c5fd", mid: "#2563eb", low: "#1e3a8a", illum: "#3b82f6" },
+    { id: "c06", name: "06. DEEP MARINE",    main: "#38bdf8", mid: "#0369a1", low: "#0c4a6e", illum: "#0284c7" },
+
+    { id: "c07", name: "07. EMERALD",        main: "#34d399", mid: "#059669", low: "#065f46", illum: "#10b981" },
+    { id: "c08", name: "08. NEON GREEN",     main: "#4ade80", mid: "#16a34a", low: "#14532d", illum: "#22c55e" },
+    { id: "c09", name: "09. LIME PULSE",     main: "#a3e635", mid: "#65a30d", low: "#365314", illum: "#84cc16" },
+    { id: "c10", name: "10. MINT FROST",     main: "#6ee7b7", mid: "#10b981", low: "#047857", illum: "#34d399" },
+    { id: "c11", name: "11. FOREST JADE",    main: "#86efac", mid: "#15803d", low: "#052e16", illum: "#16a34a" },
+    { id: "c12", name: "12. CHARTREUSE",     main: "#bef264", mid: "#4d7c0f", low: "#1a2e05", illum: "#65a30d" },
+
+    { id: "c13", name: "13. CLASSIC AMBER",  main: "#fbbf24", mid: "#d97706", low: "#92400e", illum: "#f59e0b" },
+    { id: "c14", name: "14. SUNSET ORANGE",  main: "#fb923c", mid: "#ea580c", low: "#9a3412", illum: "#f97316" },
+    { id: "c15", name: "15. GOLD RUSH",      main: "#fde047", mid: "#ca8a04", low: "#713f12", illum: "#eab308" },
+    { id: "c16", name: "16. COPPER BRONZE",  main: "#fdba74", mid: "#c2410c", low: "#7c2d12", illum: "#ea580c" },
+    { id: "c17", name: "17. WARM HONEY",     main: "#fcd34d", mid: "#b45309", low: "#78350f", illum: "#d97706" },
+    { id: "c18", name: "18. TANGERINE",      main: "#fed7aa", mid: "#f97316", low: "#9a3412", illum: "#fb923c" },
+
+    { id: "c19", name: "19. CRIMSON RED",    main: "#f87171", mid: "#dc2626", low: "#7f1d1d", illum: "#ef4444" },
+    { id: "c20", name: "20. HOT ROSE",       main: "#fb7185", mid: "#e11d48", low: "#881337", illum: "#f43f5e" },
+    { id: "c21", name: "21. NEON PINK",      main: "#f472b6", mid: "#db2777", low: "#831843", illum: "#ec4899" },
+    { id: "c22", name: "22. MAGENTA FLARE",  main: "#e879f9", mid: "#c026d3", low: "#701a75", illum: "#d946ef" },
+    { id: "c23", name: "23. SAKURA GLOW",    main: "#fbcfe8", mid: "#ec4899", low: "#9d174d", illum: "#f472b6" },
+    { id: "c24", name: "24. RUBY WINE",      main: "#fca5a5", mid: "#b91c1c", low: "#450a0a", illum: "#dc2626" },
+
+    { id: "c25", name: "25. ULTRA VIOLET",   main: "#c084fc", mid: "#9333ea", low: "#581c87", illum: "#a855f7" },
+    { id: "c26", name: "26. ROYAL PURPLE",   main: "#a78bfa", mid: "#7c3aed", low: "#4c1d95", illum: "#8b5cf6" },
+    { id: "c27", name: "27. INDIGO NIGHT",   main: "#818cf8", mid: "#4f46e5", low: "#312e81", illum: "#6366f1" },
+    { id: "c28", name: "28. ORCHID LILAC",   main: "#d8b4fe", mid: "#a855f7", low: "#6b21a8", illum: "#c084fc" },
+    { id: "c29", name: "29. ELECTRIC IRIS",  main: "#ddd6fe", mid: "#6d28d9", low: "#3b0764", illum: "#7c3aed" },
+    { id: "c30", name: "30. PLUM VELVET",    main: "#f0abfc", mid: "#a21caf", low: "#4a044e", illum: "#c026d3" },
+
+    { id: "c31", name: "31. PURE WHITE",     main: "#ffffff", mid: "#94a3b8", low: "#475569", illum: "#e2e8f0" },
+    { id: "c32", name: "32. SILVER CHROME",  main: "#f1f5f9", mid: "#64748b", low: "#334155", illum: "#cbd5e1" },
+    { id: "c33", name: "33. CHAMPAGNE",      main: "#fef9c3", mid: "#a16207", low: "#422006", illum: "#facc15" },
+    { id: "c34", name: "34. ARCTIC STEEL",   main: "#e0f2fe", mid: "#0284c7", low: "#1e293b", illum: "#7dd3fc" },
+    { id: "c35", name: "35. HYPER LIME",     main: "#d9f99d", mid: "#22c55e", low: "#14532d", illum: "#4ade80" },
+    { id: "c36", name: "36. SOLAR FLAME",    main: "#fef08a", mid: "#ef4444", low: "#7f1d1d", illum: "#fb923c" }
+  ];
+
+  const EQ_PRESETS = {
+    flat: { label: "FLAT", low: 0, mid: 0, high: 0 },
+    rock: { label: "ROCK", low: 8, mid: -5, high: 8 },
+    pop:  { label: "POP",  low: 4, mid: 6, high: 6 },
+    jazz: { label: "JAZZ", low: 5, mid: 4, high: -2 },
+    club: { label: "CLUB", low: 11, mid: -3, high: 7 }
+  };
+
+  const btnToggleMenu = document.getElementById('btnToggleMenu');
+  const topToolbar = document.getElementById('topToolbar');
+  const headunitHost = document.getElementById('headunitHost');
+  const vfdScreenBox = document.getElementById('vfdScreenBox');
+  const canvas = document.getElementById('dpxCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const modelSelector = document.getElementById('modelSelector');
+  const btnMicInput = document.getElementById('btnMicInput');
+  const btnCapturePC = document.getElementById('btnCapturePC');
+  const audioFileInput = document.getElementById('audioFileInput');
+  const audioPlayer = document.getElementById('audioPlayer');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+  const unitScaleRange = document.getElementById('unitScaleRange');
+  const unitScaleLabel = document.getElementById('unitScaleLabel');
+  const btnResetScale = document.getElementById('btnResetScale');
+  const noiseGateRange = document.getElementById('noiseGateRange');
+  const patternSelect = document.getElementById('patternSelect');
+  const subModeSelect = document.getElementById('subModeSelect');
+  const dspEqSelect = document.getElementById('dspEqSelect');
+  const dspSpaceSelect = document.getElementById('dspSpaceSelect');
+  const colorPresetSelect = document.getElementById('colorPresetSelect');
+  const pickMain = document.getElementById('pickMain');
+  const pickMid = document.getElementById('pickMid');
+  const pickIllum = document.getElementById('pickIllum');
+  const volStatusText = document.getElementById('volStatusText');
+
+  btnToggleMenu.addEventListener('click', () => {
+    topToolbar.classList.toggle('open');
+  });
+
+  function applyUnitScale(pct) {
+    const clamped = Math.max(70, Math.min(115, Number(pct) || 100));
+    document.documentElement.style.setProperty('--unit-scale', String(clamped / 100));
+    unitScaleRange.value = String(clamped);
+    unitScaleLabel.textContent = `${clamped}%`;
+  }
+
+  unitScaleRange.addEventListener('input', (e) => {
+    applyUnitScale(e.target.value);
+  });
+
+  btnResetScale.addEventListener('click', () => {
+    applyUnitScale(100);
+  });
+
+  const DOT = 2;
+
+  let audioCtx = null;
+  let analyser = null;
+  let dataArray = null;
+
+  let micStream = null;
+  let micSourceNode = null;
+  let isMicActive = false;
+
+  let mediaStream = null;
+  let captureSourceNode = null;
+  let isCapturing = false;
+
+  let fileSourceNode = null;
+  let eqLowNode = null;
+  let eqMidNode = null;
+  let eqHighNode = null;
+  let bassBoostNode = null;
+  let loudNode = null;
+  let convolverNode = null;
+  let impulseBuffers = {};
+  let wetGainNode = null;
+  let dryGainNode = null;
+
+  let currentModelKey = "dpx-5200m";
+  let volume = 20;
+  let isAtt = false;
+  let patternMode = 0;
+  const patternNames = ["3D-PERSP", "BOT-UP", "TOP-DOWN", "MIRROR"];
+
+  const subModes = ["elapsed", "datetime", "dolphin"];
+  let subModeIdx = 0;
+
+  let eqMode = "flat";
+  let spaceMode = "off";
+  let isLoud = false;
+  let isBassBoost = false;
+  let isRandom = false;
+  let isRepeat = false;
+
+  let screenTag = "CD-01";
+  let elapsedSec = 6;
+
+  let COLS = 14;
+  let ROWS = 10;
+  let vfdLayout = "standard";
+  let colLevels = new Array(20).fill(0);
+  let colPeaks = new Array(20).fill(0);
+  let peakHold = new Array(20).fill(0);
+
+  COLOR_PRESETS_36.forEach((p, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = p.name;
+    colorPresetSelect.appendChild(opt);
+  });
+
+  let presetIdx = 0;
+  let colors = { ...COLOR_PRESETS_36[0] };
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function applyColorState() {
+    const root = document.documentElement;
+    root.style.setProperty('--vfd-main', colors.main);
+    root.style.setProperty('--vfd-mid', colors.mid);
+    root.style.setProperty('--vfd-low', colors.low);
+    root.style.setProperty('--illum-color', colors.illum);
+    root.style.setProperty('--illum-glow', hexToRgba(colors.illum, 0.88));
+    pickMain.value = colors.main;
+    pickMid.value = colors.mid;
+    pickIllum.value = colors.illum;
+    colorPresetSelect.value = String(presetIdx);
+  }
+
+  function stopMicStream() {
+    if (micStream) {
+      micStream.getTracks().forEach(t => t.stop());
+      micStream = null;
+    }
+    if (micSourceNode) {
+      micSourceNode.disconnect();
+      micSourceNode = null;
+    }
+    isMicActive = false;
+    btnMicInput.classList.remove('active');
+  }
+
+  function stopPcCapture() {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    if (captureSourceNode) {
+      captureSourceNode.disconnect();
+      captureSourceNode = null;
+    }
+    isCapturing = false;
+    btnCapturePC.classList.remove('active');
+  }
+
+  function bindFaceActions() {
+    document.querySelectorAll('[data-act]').forEach(el => {
+      el.addEventListener('click', () => {
+        const act = el.getAttribute('data-act');
+        if (act === 'vol-up') applyVolume(2);
+        else if (act === 'vol-down') applyVolume(-2);
+        else if (act === 'att') { isAtt = !isAtt; applyVolume(0); }
+        else if (act === 'disp') setPattern(patternMode + 1);
+        else if (act === 'sub') cycleSubMode();
+        else if (act === 'illumi') {
+          presetIdx = (presetIdx + 1) % COLOR_PRESETS_36.length;
+          colors = { ...COLOR_PRESETS_36[presetIdx] };
+          applyColorState();
+        }
+        else if (act === 'src') {
+          const tags = ["MIC", "CD-01", "MD-01", "TAPE"];
+          screenTag = tags[(tags.indexOf(screenTag) + 1) % tags.length];
+          updateStatusIndicators();
+        }
+        else if (act === 'dsp-space') {
+          const keys = ["off", "room", "hall", "live", "church"];
+          spaceMode = keys[(keys.indexOf(spaceMode) + 1) % keys.length];
+          dspSpaceSelect.value = spaceMode;
+          updateDspNodes();
+        }
+        else if (act === 'eq') {
+          const keys = Object.keys(EQ_PRESETS);
+          eqMode = keys[(keys.indexOf(eqMode) + 1) % keys.length];
+          dspEqSelect.value = eqMode;
+          updateDspNodes();
+        }
+        else if (act === 'loud') {
+          isLoud = !isLoud;
+          updateDspNodes();
+        }
+        else if (act === 'bboost') {
+          isBassBoost = !isBassBoost;
+          updateDspNodes();
+        }
+        else if (act === 'rdm') {
+          isRandom = !isRandom;
+          updateStatusIndicators();
+        }
+        else if (act === 'rpt') {
+          isRepeat = !isRepeat;
+          audioPlayer.loop = isRepeat;
+          updateStatusIndicators();
+        }
+        else if (act === 'scan') {
+          if (audioPlayer.src && isFinite(audioPlayer.duration)) {
+            audioPlayer.currentTime = isRandom ? Math.random() * audioPlayer.duration : 0;
+            audioPlayer.play();
+          }
+        }
+      });
+    });
+  }
+
+  function renderModelFace(modelKey) {
+    currentModelKey = modelKey;
+    const root = document.documentElement;
+
+    if (modelKey === "dpx-9000" || modelKey === "dpx-8000mj") {
+      const is9000 = modelKey === "dpx-9000";
+      COLS = is9000 ? 15 : 16;
+      ROWS = 10;
+      vfdLayout = "top-info-3d";
+      root.style.setProperty('--acrylic-tint', 'rgba(30, 64, 175, 0.12)');
+      presetIdx = is9000 ? 2 : 4;
+      colors = { ...COLOR_PRESETS_36[presetIdx] };
+      setPattern(0);
+
+      headunitHost.innerHTML = `
+        <div class="face-9000 ${is9000 ? 'is-9000' : 'is-8000'}">
+          <div class="f9-top-bar">
+            <div class="f9-illum-wing left">CD OPEN/CLOSE</div>
+            <div class="f9-kenwood-center">KENWOOD</div>
+            <div class="f9-illum-wing right">${is9000 ? 'TAPE OPEN/CLOSE' : '3+1 MD CHANGER'}</div>
+          </div>
+          <div class="f9-main-hull">
+            <div class="f9-upper-deck">
+              <div class="f9-left-col">
+                <button class="hw-btn btn-dark f9-btn-dsp" data-act="dsp-space">DSP</button>
+                <div class="f9-vol-rocker">
+                  <button class="hw-btn btn-chrome" data-act="vol-up">▲</button>
+                  <button class="hw-btn btn-chrome" data-act="vol-down">▼</button>
+                </div>
+                <button class="hw-btn btn-dark f9-btn-att" data-act="att">ATT</button>
+                <button class="hw-btn btn-chrome f9-btn-aud" data-act="eq">AUD</button>
+              </div>
+
+              <div class="f9-vfd-wrap">
+                <div class="f9-vfd-top-meta">
+                  <span>${is9000 ? 'DPX-9000' : 'DPX-8000MJ'}</span>
+                  <span style="font-size:9px; color:#94a3b8;">DIGITAL SIGNAL PROCESSOR <b style="color:#fff;">DSP</b></span>
+                </div>
+                <div id="vfdMount" class="vfd-mount-slot"></div>
+                <div class="f9-vfd-bot-meta">
+                  <span>24 bit RESOLUTION DAC</span>
+                  <span>DIGITAL X'OVER</span>
+                </div>
+              </div>
+
+              <div class="f9-right-col">
+                <button class="hw-btn f9-btn-pwr" data-act="illumi">COL</button>
+                <div class="f9-angle-rocker">
+                  <button class="hw-btn btn-chrome" data-act="disp">ANGLE</button>
+                  <button class="hw-btn btn-chrome" data-act="sub">SUB</button>
+                </div>
+                <button class="hw-btn btn-dark f9-btn-fnc" data-act="src">FNC</button>
+                <div class="f9-tuner-pair">
+                  <button class="hw-btn btn-dark" data-act="loud">FM+</button>
+                  <button class="hw-btn btn-dark" data-act="bboost">AM-</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="f9-lower-deck">
+              <button class="hw-btn btn-dark f9-dir-btn" data-act="sub">DIR</button>
+              <div class="f9-preset-bank">
+                <button class="hw-btn btn-dark f9-preset-btn" data-act="eq">1</button>
+                <button class="hw-btn btn-dark f9-preset-btn" data-act="loud">2</button>
+                <button class="hw-btn btn-dark f9-preset-btn" data-act="bboost">3</button>
+                <button class="hw-btn btn-dark f9-preset-btn" data-act="rdm">4</button>
+                <button class="hw-btn btn-dark f9-preset-btn" data-act="rpt">5</button>
+                <button class="hw-btn btn-dark f9-preset-btn" data-act="scan">6</button>
+              </div>
+              <div class="f9-transport-group">
+                <button class="hw-btn btn-dark" data-act="scan">|&lt;&lt;</button>
+                <button class="hw-btn btn-dark" data-act="disp">MENU</button>
+                <button class="hw-btn btn-dark" data-act="src">&gt;&gt;|</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (modelKey === "dpx-6100md" || modelKey === "dpx-7100mdi") {
+      const is7100 = modelKey === "dpx-7100mdi";
+      COLS = 14;
+      ROWS = 10;
+      vfdLayout = is7100 ? "standard" : "top-info-3d";
+      root.style.setProperty('--acrylic-tint', is7100 ? 'rgba(6, 182, 212, 0.24)' : 'rgba(30, 58, 138, 0.14)');
+      presetIdx = is7100 ? 0 : 12;
+      colors = { ...COLOR_PRESETS_36[presetIdx] };
+      setPattern(0);
+
+      const btnClass = is7100 ? "btn-blue-skel" : "btn-green-lit";
+
+      headunitHost.innerHTML = `
+        <div class="face-6171 ${is7100 ? 'is-7100' : 'is-6100'}">
+          <div class="f67-top-mech">
+            <button class="hw-btn btn-dark f67-ej-btn" data-act="src">MD EJ</button>
+            <div class="f67-md-bay">
+              <div class="f67-md-shutter">DASC DIGITAL ANTI-SHOCK CIRCUIT</div>
+              <div class="f67-center-led"></div>
+            </div>
+            <button class="hw-btn btn-dark f67-ej-btn" data-act="illumi">OPEN</button>
+          </div>
+
+          <div class="f67-mid-panel">
+            <div class="f67-left">
+              <button class="hw-btn ${is7100 ? 'btn-blue-skel' : 'btn-chrome'} f67-left-top" data-act="att">ATT</button>
+              <div class="f67-vol-rocker">
+                <button class="hw-btn ${is7100 ? 'btn-blue-skel' : 'btn-chrome'}" data-act="vol-up">▲</button>
+                <button class="hw-btn ${is7100 ? 'btn-blue-skel' : 'btn-chrome'}" data-act="vol-down">▼</button>
+              </div>
+              <button class="hw-btn ${btnClass} f67-left-sub" data-act="dsp-space">DSP</button>
+              <button class="hw-btn ${btnClass} f67-left-sub" data-act="eq">EQ</button>
+            </div>
+
+            <div class="f67-center-vfd">
+              <div class="f67-vfd-top-tag">
+                <span>${is7100 ? 'DSP 2DIN MD/CD RECEIVER' : 'MD-CD RECEIVER / 7 BAND EQ'}</span>
+                <span>${is7100 ? 'DPX-7100MDi' : 'DIGITAL SIGNAL PROCESSOR'}</span>
+              </div>
+              <div id="vfdMount" class="vfd-mount-slot"></div>
+              <div class="f67-model-foot">${is7100 ? 'VARIABLE COLOR DISPLAY' : 'DPX-6100MD'}</div>
+            </div>
+
+            <div class="f67-right">
+              <button class="hw-btn ${btnClass}" data-act="src">SRC</button>
+              <button class="hw-btn ${btnClass}" data-act="scan">|&lt;&lt;</button>
+              <button class="hw-btn ${btnClass}" data-act="sub">&gt;&gt;|</button>
+              <button class="hw-btn ${btnClass}" data-act="disp">S.A</button>
+              <button class="hw-btn ${btnClass}" data-act="loud">FM+</button>
+              <button class="hw-btn ${btnClass}" data-act="bboost">AM-</button>
+            </div>
+          </div>
+
+          <div class="f67-bottom-bar">
+            <div class="f67-preset-trio">
+              <button class="hw-btn ${btnClass}" data-act="eq">1</button>
+              <button class="hw-btn ${btnClass}" data-act="loud">2</button>
+              <button class="hw-btn ${btnClass}" data-act="bboost">3</button>
+            </div>
+            <div class="f67-kenwood-badge">KENWOOD</div>
+            <div class="f67-preset-trio">
+              <button class="hw-btn ${btnClass}" data-act="rdm">4</button>
+              <button class="hw-btn ${btnClass}" data-act="rpt">5</button>
+              <button class="hw-btn ${btnClass}" data-act="scan">6</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (modelKey === "dpx-440") {
+      COLS = 13;
+      ROWS = 10;
+      vfdLayout = "standard";
+      root.style.setProperty('--acrylic-tint', 'rgba(139, 92, 246, 0.34)');
+      presetIdx = 25;
+      colors = { ...COLOR_PRESETS_36[presetIdx] };
+      setPattern(0);
+
+      headunitHost.innerHTML = `
+        <div class="face-440">
+          <div class="f44-top-slot">
+            <div class="f44-cd-mouth"></div>
+            <button class="hw-btn btn-dark f44-ej" data-act="src">▲</button>
+          </div>
+
+          <div class="f44-mid-face">
+            <div class="f44-brand-row">
+              <span>KENWOOD <small style="font-weight:700; opacity:0.8;">CD CASSETTE DSP RECEIVER</small></span>
+              <span style="color:#c084fc;">DSP</span>
+            </div>
+
+            <div class="f44-center-strip">
+              <div class="f44-side-col">
+                <button class="hw-btn btn-dark" data-act="src">SRC</button>
+                <button class="hw-btn btn-dark" data-act="vol-up">▲</button>
+                <button class="hw-btn btn-dark" data-act="vol-down">▼</button>
+                <button class="hw-btn btn-dark" data-act="att">ATT</button>
+              </div>
+
+              <div class="f44-vfd-purple-box">
+                <div id="vfdMount" class="vfd-mount-slot"></div>
+              </div>
+
+              <div class="f44-side-col">
+                <button class="hw-btn btn-dark" data-act="disp">DISP</button>
+                <button class="hw-btn btn-dark" data-act="sub">SFC</button>
+                <button class="hw-btn btn-dark" data-act="illumi">COL</button>
+                <button class="hw-btn btn-dark" data-act="dsp-space">TAPE</button>
+              </div>
+            </div>
+
+            <div class="f44-model-caption">DPX-440</div>
+          </div>
+
+          <div class="f44-bottom-strip">
+            <button class="hw-btn btn-chrome" data-act="eq">1 / EQ</button>
+            <button class="hw-btn btn-chrome" data-act="loud">2 / LOUD</button>
+            <button class="hw-btn btn-chrome" data-act="bboost">3 / B.B</button>
+            <button class="hw-btn btn-chrome" data-act="rdm">4 / RDM</button>
+            <button class="hw-btn btn-chrome" data-act="rpt">5 / RPT</button>
+            <button class="hw-btn btn-chrome" data-act="scan">6 / SCN</button>
+          </div>
+        </div>
+      `;
+    } else {
+      COLS = 14;
+      ROWS = 10;
+      vfdLayout = "standard";
+      root.style.setProperty('--acrylic-tint', 'rgba(0, 0, 0, 0)');
+      presetIdx = 0;
+      colors = { ...COLOR_PRESETS_36[0] };
+      setPattern(0);
+
+      headunitHost.innerHTML = `
+        <div class="face-5200m">
+          <div class="f52-top">
+            <button class="hw-btn btn-dark" style="width:4.5%; height:58%; border-radius:4px;" data-act="src"></button>
+            <div class="f52-slot"><div class="f52-slot-line"></div></div>
+            <div style="display:flex; gap:6px; height:64%;">
+              <button class="hw-btn btn-chrome" style="width:24px; border-radius:3px; font-size:9px;" data-act="disp">▲</button>
+              <button class="hw-btn btn-chrome" style="width:14px; border-radius:4px;" data-act="illumi"></button>
+            </div>
+          </div>
+
+          <div class="f52-mid">
+            <div class="f52-left">
+              <div class="f52-left-col">
+                <button class="hw-btn btn-chrome" data-act="src">SRC</button>
+                <button class="hw-btn btn-chrome" data-act="vol-up">VOL +</button>
+                <button class="hw-btn btn-chrome" data-act="vol-down">VOL -</button>
+                <button class="hw-btn btn-chrome" data-act="disp">DISP</button>
+                <button class="hw-btn btn-chrome" data-act="illumi">ILLUMI</button>
+              </div>
+              <div class="f52-arc" data-act="sub">SUB</div>
+            </div>
+
+            <div class="f52-vfd-frame">
+              <div class="f52-vfd-hdr">
+                <span style="letter-spacing:1.8px;">KENWOOD</span>
+                <span style="font-size:9px; opacity:0.8;">MD CD DSP RECEIVER</span>
+                <span style="font-style:italic;">DPX-5200M</span>
+              </div>
+              <div id="vfdMount" class="vfd-mount-slot"></div>
+            </div>
+
+            <div class="f52-right">
+              <button class="hw-btn btn-chrome f52-circle-att" data-act="att" title="ATT"></button>
+              <div class="f52-rwin">
+                <span id="rwSource">CD-01</span>
+                <span id="rwMode" style="color:#38bdf8;">3D-PERSP</span>
+                <span id="rwDsp" style="color:#a5f3fc; font-size:7px;">FLAT</span>
+              </div>
+              <div class="f52-rstack">
+                <button class="hw-btn btn-chrome" data-act="vol-up">▲</button>
+                <button class="hw-btn btn-chrome" data-act="vol-down">▼</button>
+                <button class="hw-btn btn-chrome" data-act="sub">SUB</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="f52-bot">
+            <button class="hw-btn btn-chrome" data-act="eq">1 / EQ</button>
+            <button class="hw-btn btn-chrome" data-act="loud">2 / LOUD</button>
+            <button class="hw-btn btn-chrome" data-act="bboost">3 / B.BOOST</button>
+            <button class="hw-btn btn-chrome" data-act="rdm">4 / RDM</button>
+            <button class="hw-btn btn-chrome" data-act="rpt">5 / RPT</button>
+            <button class="hw-btn btn-chrome" data-act="scan">6 / SCAN</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const mount = document.getElementById('vfdMount');
+    if (mount) {
+      mount.appendChild(vfdScreenBox);
+    }
+
+    applyColorState();
+    bindFaceActions();
+    updateStatusIndicators();
+  }
+
+  function updateStatusIndicators() {
+    const rwSource = document.getElementById('rwSource');
+    const rwMode = document.getElementById('rwMode');
+    const rwDsp = document.getElementById('rwDsp');
+
+    const eq = EQ_PRESETS[eqMode] || EQ_PRESETS.flat;
+    const badges = [eq.label];
+    if (isBassBoost) badges.push("BB");
+    if (isLoud) badges.push("LD");
+    if (spaceMode !== "off") badges.push(spaceMode.toUpperCase());
+
+    const srcLabel = isMicActive ? "MIC" : (isCapturing ? "PC" : screenTag);
+    if (rwSource) rwSource.textContent = srcLabel;
+    if (rwMode) rwMode.textContent = patternNames[patternMode];
+    if (rwDsp) rwDsp.textContent = badges.join(" ");
+  }
+
+  modelSelector.addEventListener('change', (e) => {
+    renderModelFace(e.target.value);
+  });
+
+  colorPresetSelect.addEventListener('change', (e) => {
+    presetIdx = Number(e.target.value) || 0;
+    colors = { ...COLOR_PRESETS_36[presetIdx] };
+    applyColorState();
+  });
+
+  pickMain.addEventListener('input', (e) => {
+    colors.main = e.target.value;
+    applyColorState();
+  });
+  pickMid.addEventListener('input', (e) => {
+    colors.mid = e.target.value;
+    colors.low = e.target.value;
+    applyColorState();
+  });
+  pickIllum.addEventListener('input', (e) => {
+    colors.illum = e.target.value;
+    applyColorState();
+  });
+
+  function createImpulseBuffer(ctx, durationSec, decay) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, decay);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+    }
+    return buf;
+  }
+
+  function updateDspNodes() {
+    updateStatusIndicators();
+    if (!audioCtx || !eqLowNode) return;
+
+    const eq = EQ_PRESETS[eqMode] || EQ_PRESETS.flat;
+    const loudBass = isLoud ? 6.0 : 0;
+    const loudHigh = isLoud ? 5.5 : 0;
+    const bassExtra = isBassBoost ? 10.0 : 0;
+
+    eqLowNode.gain.setTargetAtTime(eq.low + loudBass + bassExtra, audioCtx.currentTime, 0.02);
+    eqMidNode.gain.setTargetAtTime(eq.mid, audioCtx.currentTime, 0.02);
+    eqHighNode.gain.setTargetAtTime(eq.high + loudHigh, audioCtx.currentTime, 0.02);
+
+    if (bassBoostNode) {
+      bassBoostNode.gain.setTargetAtTime(isBassBoost ? 9.0 : 0, audioCtx.currentTime, 0.02);
+    }
+    if (loudNode) {
+      loudNode.gain.setTargetAtTime(isLoud ? 1.35 : 1.0, audioCtx.currentTime, 0.02);
+    }
+
+    if (convolverNode && wetGainNode && dryGainNode) {
+      if (spaceMode === "off") {
+        wetGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        dryGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.02);
+      } else {
+        convolverNode.buffer = impulseBuffers[spaceMode] || null;
+        const wetAmt = spaceMode === "church" ? 0.68 : (spaceMode === "hall" ? 0.56 : (spaceMode === "live" ? 0.45 : 0.34));
+        wetGainNode.gain.setTargetAtTime(wetAmt, audioCtx.currentTime, 0.02);
+        dryGainNode.gain.setTargetAtTime(0.75, audioCtx.currentTime, 0.02);
+      }
+    }
+  }
+
+  const FONT_5X7 = {
+    'A': ["01110","10001","10001","11111","10001","10001","10001"],
+    'B': ["11110","10001","10001","11110","10001","10001","11110"],
+    'C': ["01111","10000","10000","10000","10000","10000","01111"],
+    'D': ["11110","10001","10001","10001","10001","10001","11110"],
+    'E': ["11111","10000","10000","11110","10000","10000","11111"],
+    'F': ["11111","10000","10000","11110","10000","10000","10000"],
+    'G': ["01111","10000","10000","10111","10001","10001","01111"],
+    'H': ["10001","10001","10001","11111","10001","10001","10001"],
+    'I': ["01110","00100","00100","00100","00100","00100","01110"],
+    'J': ["00111","00010","00010","00010","10010","10010","01100"],
+    'K': ["10001","10010","10100","11000","10100","10010","10001"],
+    'L': ["10000","10000","10000","10000","10000","10000","11111"],
+    'M': ["10001","11011","10101","10101","10001","10001","10001"],
+    'N': ["10001","11001","10101","10011","10001","10001","10001"],
+    'O': ["01110","10001","10001","10001","10001","10001","01110"],
+    'P': ["11110","10001","10001","11110","10000","10000","10000"],
+    'Q': ["01110","10001","10001","10001","10101","10010","01101"],
+    'R': ["11110","10001","10001","11110","10100","10010","10001"],
+    'S': ["01111","10000","10000","01110","00001","00001","11110"],
+    'T': ["11111","00100","00100","00100","00100","00100","00100"],
+    'U': ["10001","10001","10001","10001","10001","10001","01110"],
+    'V': ["10001","10001","10001","10001","10001","01010","00100"],
+    'W': ["10001","10001","10001","10101","10101","11011","10001"],
+    'X': ["10001","10001","01010","00100","01010","10001","10001"],
+    'Y': ["10001","10001","01010","00100","00100","00100","00100"],
+    'Z': ["11111","00001","00010","00100","01000","10000","11111"],
+    '0': ["01110","10011","10101","10101","11001","10001","01110"],
+    '1': ["00100","01100","00100","00100","00100","00100","01110"],
+    '2': ["01110","10001","00001","00110","01000","10000","11111"],
+    '3': ["11110","00001","00001","01110","00001","00001","11110"],
+    '4': ["00010","00110","01010","10010","11111","00010","00010"],
+    '5': ["11111","10000","11110","00001","00001","10001","01110"],
+    '6': ["01110","10000","10000","11110","10001","10001","01110"],
+    '7': ["11111","00001","00010","00100","01000","01000","01000"],
+    '8': ["01110","10001","10001","01110","10001","10001","01110"],
+    '9': ["01110","10001","10001","01111","00001","00001","01110"],
+    ':': ["00000","00100","00100","00000","00100","00100","00000"],
+    '/': ["00001","00010","00010","00100","01000","01000","10000"],
+    '-': ["00000","00000","00000","11111","00000","00000","00000"],
+    ' ': ["00000","00000","00000","00000","00000","00000","00000"]
+  };
+
+  const DOLPHIN_A = [
+    "...........11.....",
+    "..........1111....",
+    ".....1111111111...",
+    "..111111111110111.",
+    "111111111111111111",
+    ".111111111111111..",
+    "...111.111111.....",
+    "..11....1111......",
+    "11.......11......."
+  ];
+  const DOLPHIN_B = [
+    "...........11.....",
+    "..........1111....",
+    ".....1111111111...",
+    "11.11111111111011.",
+    ".11111111111111111",
+    "..11111111111111..",
+    "....111.111111....",
+    "11.......1111.....",
+    "..........11......"
+  ];
+
+  function putDot(gx, gy, color, glow = false, w = 1, h = 1, coreColor = null) {
+    const ix = Math.floor(gx);
+    const iy = Math.floor(gy);
+    const gw = Math.floor(canvas.width / DOT);
+    const gh = Math.floor(canvas.height / DOT);
+    if (ix < 0 || iy < 0 || ix >= gw || iy >= gh) return;
+
+    const px = ix * DOT;
+    const py = iy * DOT;
+    const pw = Math.max(1, w * DOT - 0.6);
+    const ph = Math.max(1, h * DOT - 0.6);
+
+    if (glow) {
+      ctx.save();
+      ctx.fillStyle = hexToRgba(color, 0.24);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 7;
+      ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 4;
+      ctx.fillRect(px, py, pw, ph);
+      ctx.restore();
+
+      if (coreColor && pw >= 2.5 && ph >= 1.5) {
+        ctx.fillStyle = coreColor;
+        const insetX = Math.min(1.5, pw * 0.22);
+        const insetY = Math.min(1.0, ph * 0.22);
+        ctx.fillRect(
+          px + insetX,
+          py + insetY,
+          Math.max(1, pw - insetX * 2),
+          Math.max(0.8, ph - insetY * 2)
+        );
+      }
+    } else {
+      ctx.fillStyle = color;
+      ctx.fillRect(px, py, pw, ph);
+    }
+  }
+
+  function drawSmallDotText(str, gx, gy, color, glow = false) {
+    const upper = String(str).toUpperCase();
+    let curX = gx;
+    for (let i = 0; i < upper.length; i++) {
+      const ch = upper[i];
+      const glyph = FONT_5X7[ch] || FONT_5X7[' '];
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (glyph[r][c] === '1') {
+            putDot(curX + c, gy + r, color, glow, 1, 1, glow ? "#ffffff" : null);
+          }
+        }
+      }
+      curX += 6;
+    }
+  }
+
+  function drawDotDolphin(gx, gy, frameIdx, cyanCol) {
+    const sprite = frameIdx % 2 === 0 ? DOLPHIN_A : DOLPHIN_B;
+    for (let r = 0; r < sprite.length; r++) {
+      for (let c = 0; c < sprite[r].length; c++) {
+        if (sprite[r][c] === '1') {
+          const isTop = r <= 3;
+          putDot(gx + c, gy + r, isTop ? "#f8fafc" : cyanCol, true, 1, 1, "#ffffff");
+        }
+      }
+    }
+  }
+
+  setInterval(() => {
+    if (isMicActive || isCapturing || (!audioPlayer.paused && audioPlayer.src)) {
+      elapsedSec++;
+    }
+  }, 1000);
+
+  function formatElapsed(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function getDateDayTime() {
+    const d = new Date();
+    const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const mo = d.getMonth() + 1;
+    const da = d.getDate();
+    const w = days[d.getDay()];
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${mo}/${da} ${w} ${hh}:${mm}`;
+  }
+
+  function setPattern(idx) {
+    patternMode = ((idx % patternNames.length) + patternNames.length) % patternNames.length;
+    patternSelect.value = String(patternMode);
+    updateStatusIndicators();
+  }
+  vfdScreenBox.addEventListener('click', () => setPattern(patternMode + 1));
+  patternSelect.addEventListener('change', (e) => setPattern(Number(e.target.value)));
+
+  function cycleSubMode() {
+    subModeIdx = (subModeIdx + 1) % subModes.length;
+    subModeSelect.value = subModes[subModeIdx];
+  }
+  subModeSelect.addEventListener('change', (e) => {
+    subModeIdx = subModes.indexOf(e.target.value);
+    if (subModeIdx < 0) subModeIdx = 0;
+  });
+
+  dspEqSelect.addEventListener('change', (e) => {
+    eqMode = e.target.value;
+    updateDspNodes();
+  });
+
+  dspSpaceSelect.addEventListener('change', (e) => {
+    spaceMode = e.target.value;
+    updateDspNodes();
+  });
+
+  function applyVolume(delta) {
+    volume = Math.max(0, Math.min(35, volume + delta));
+    const ratio = volume / 35;
+    audioPlayer.volume = isAtt ? ratio * 0.2 : ratio;
+    volStatusText.textContent = isAtt ? `ATT (${volume})` : `VOL ${String(volume).padStart(2, '0')}`;
+  }
+
+  function ensureAudioGraph() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      eqLowNode = audioCtx.createBiquadFilter();
+      eqLowNode.type = 'lowshelf';
+      eqLowNode.frequency.value = 100;
+
+      eqMidNode = audioCtx.createBiquadFilter();
+      eqMidNode.type = 'peaking';
+      eqMidNode.frequency.value = 1100;
+      eqMidNode.Q.value = 1.0;
+
+      eqHighNode = audioCtx.createBiquadFilter();
+      eqHighNode.type = 'highshelf';
+      eqHighNode.frequency.value = 6500;
+
+      bassBoostNode = audioCtx.createBiquadFilter();
+      bassBoostNode.type = 'peaking';
+      bassBoostNode.frequency.value = 60;
+      bassBoostNode.Q.value = 1.4;
+
+      loudNode = audioCtx.createGain();
+      dryGainNode = audioCtx.createGain();
+      wetGainNode = audioCtx.createGain();
+      convolverNode = audioCtx.createConvolver();
+
+      impulseBuffers = {
+        room: createImpulseBuffer(audioCtx, 0.55, 2.8),
+        hall: createImpulseBuffer(audioCtx, 1.85, 1.8),
+        live: createImpulseBuffer(audioCtx, 1.15, 2.2),
+        church: createImpulseBuffer(audioCtx, 2.65, 1.5)
+      };
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.45;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      updateDspNodes();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  btnMicInput.addEventListener('click', async () => {
+    try {
+      if (isMicActive) {
+        stopMicStream();
+        screenTag = "CD-01";
+        updateStatusIndicators();
+        return;
+      }
+
+      stopPcCapture();
+      audioPlayer.pause();
+      btnPlayPause.disabled = true;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("このブラウザではマイク入力が利用できません。");
+        return;
+      }
+
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+
+      ensureAudioGraph();
+      micSourceNode = audioCtx.createMediaStreamSource(micStream);
+      micSourceNode.connect(analyser);
+
+      isMicActive = true;
+      elapsedSec = 0;
+      screenTag = "MIC";
+      btnMicInput.classList.add('active');
+      updateStatusIndicators();
+    } catch (e) {
+      console.error(e);
+      alert("マイクの許可が得られませんでした。ブラウザのマイク設定を確認してください。");
+    }
+  });
+
+  btnCapturePC.addEventListener('click', async () => {
+    try {
+      if (isCapturing) {
+        stopPcCapture();
+        screenTag = "CD-01";
+        updateStatusIndicators();
+        return;
+      }
+
+      stopMicStream();
+      audioPlayer.pause();
+      btnPlayPause.disabled = true;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        alert("この端末/ブラウザは画面・システム音声キャプチャに非対応です。『🎤 マイク入力』または『📁 音楽ファイル』をお使いください。");
+        return;
+      }
+
+      mediaStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+
+      if (mediaStream.getAudioTracks().length === 0) {
+        alert("音声が取得できませんでした。『システム音声を共有』にチェックを入れてください。");
+        stopPcCapture();
+        return;
+      }
+
+      ensureAudioGraph();
+      captureSourceNode = audioCtx.createMediaStreamSource(mediaStream);
+      captureSourceNode.connect(analyser);
+
+      isCapturing = true;
+      elapsedSec = 0;
+      screenTag = "AUX-PC";
+      btnCapturePC.classList.add('active');
+      updateStatusIndicators();
+
+      mediaStream.getTracks()[0].onended = () => {
+        stopPcCapture();
+        screenTag = "CD-01";
+        updateStatusIndicators();
+      };
+    } catch (e) {
+      console.error(e);
+    }
+  });
+
+  audioFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    stopMicStream();
+    stopPcCapture();
+
+    ensureAudioGraph();
+    audioPlayer.src = URL.createObjectURL(file);
+    audioPlayer.play();
+
+    if (!fileSourceNode) {
+      fileSourceNode = audioCtx.createMediaElementSource(audioPlayer);
+      fileSourceNode.connect(eqLowNode);
+      eqLowNode.connect(eqMidNode);
+      eqMidNode.connect(eqHighNode);
+      eqHighNode.connect(bassBoostNode);
+      bassBoostNode.connect(loudNode);
+
+      loudNode.connect(dryGainNode);
+      dryGainNode.connect(analyser);
+      dryGainNode.connect(audioCtx.destination);
+
+      loudNode.connect(convolverNode);
+      convolverNode.connect(wetGainNode);
+      wetGainNode.connect(analyser);
+      wetGainNode.connect(audioCtx.destination);
+    }
+
+    updateDspNodes();
+    btnPlayPause.disabled = false;
+    elapsedSec = 0;
+    screenTag = "CD-01";
+    updateStatusIndicators();
+  });
+
+  btnPlayPause.addEventListener('click', () => {
+    if (!audioPlayer.src) return;
+    if (audioPlayer.paused) audioPlayer.play();
+    else audioPlayer.pause();
+  });
+
+  function drawDotVFD() {
+    requestAnimationFrame(drawDotVFD);
+
+    const gw = Math.floor(canvas.width / DOT);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const activeAudio = isMicActive || isCapturing || (!audioPlayer.paused && audioPlayer.src);
+    if (activeAudio && analyser) {
+      analyser.getByteFrequencyData(dataArray);
+    } else {
+      if (!dataArray) dataArray = new Uint8Array(256);
+      const t = performance.now() * 0.0024;
+      for (let i = 0; i < 160; i++) {
+        dataArray[i] = Math.max(0, Math.sin(t + i * 0.35) * 8 + 4);
+      }
+    }
+
+    const noiseGate = Number(noiseGateRange.value) || 0;
+    const micBoost = isMicActive ? 1.55 : 1.0;
+    const volNorm = volume / 20;
+    const volGain = isAtt ? 0.25 : ((0.38 + Math.pow(volNorm, 1.15) * 0.68) * micBoost);
+    const centerGX = Math.floor(gw * 0.5);
+
+    const isTopInfo = vfdLayout === "top-info-3d";
+    const specMinY = isTopInfo ? 19 : 7;
+    const specMaxY = isTopInfo ? 54 : 45;
+    const infoY = isTopInfo ? 5 : 52;
+
+    if (isTopInfo) {
+      for (let x = 4; x < gw - 4; x += 2) {
+        putDot(x, 15, hexToRgba(colors.mid, 0.45), false, 1, 1);
+      }
+      putDot(6, 26, "#f97316", true, 5, 5, "#fef08a");
+      putDot(7, 34, colors.main, true, 4, 2, "#ffffff");
+      putDot(gw - 12, 26, "#ef4444", true, 6, 5, "#fecaca");
+      putDot(gw - 12, 34, colors.main, true, 5, 2, "#ffffff");
+
+      for (let x = 16; x < gw - 16; x += 3) {
+        putDot(x, 58, colors.main, true, 2, 1, "#ffffff");
+      }
+    }
+
+    const sideMargin = isTopInfo ? 0.38 : 0.46;
+    const topSpan = gw * (isTopInfo ? 0.27 : 0.35);
+    const botSpan = gw * sideMargin;
+
+    for (let c = 0; c < COLS; c++) {
+      const normX = (c / (COLS - 1)) * 2 - 1;
+      const bin = Math.min(180, Math.floor(Math.pow(c / (COLS - 1), 1.5) * 140) + 1);
+
+      const rawByte = Math.max(0, (dataArray[bin] || 0) - noiseGate);
+      const lin = Math.min(1.18, (rawByte / Math.max(40, 235 - noiseGate)) * volGain);
+      const shaped = Math.pow(Math.max(0, lin), 1.12);
+
+      const target = Math.min(ROWS, shaped * (ROWS + 1.0));
+      if (target > colLevels[c]) {
+        colLevels[c] += (target - colLevels[c]) * 0.72;
+      } else {
+        colLevels[c] = Math.max(0, colLevels[c] - 0.36);
+      }
+
+      if (colLevels[c] >= colPeaks[c]) {
+        colPeaks[c] = colLevels[c];
+        peakHold[c] = 12;
+      } else if (peakHold[c] > 0) {
+        peakHold[c]--;
+      } else {
+        colPeaks[c] = Math.max(0, colPeaks[c] - 0.18);
+      }
+
+      const activeSegs = Math.floor(colLevels[c]);
+      const peakSeg = Math.floor(colPeaks[c]);
+
+      const colTopX = centerGX + normX * topSpan;
+      const colBotX = centerGX + normX * botSpan;
+      const blockH = 2;
+
+      if (patternMode === 3) {
+        const midY = Math.round((specMinY + specMaxY) * 0.5);
+        const maxHalf = Math.floor((specMaxY - specMinY) * 0.5) - 2;
+        const gx = Math.round(centerGX + normX * botSpan);
+        const litHalf = Math.min(maxHalf, Math.round((colLevels[c] / ROWS) * maxHalf));
+
+        for (let dy = 0; dy <= maxHalf; dy += 3) {
+          const isLit = dy <= litHalf;
+          const col = isLit ? (dy > maxHalf * 0.65 ? colors.main : colors.mid) : hexToRgba(colors.mid, 0.16);
+          const core = isLit ? (dy > maxHalf * 0.65 ? "#ffffff" : colors.main) : null;
+          putDot(gx - 3, midY - dy, col, isLit, 6, 2, core);
+          if (dy > 0) {
+            putDot(gx - 3, midY + dy, col, isLit, 6, 2, core);
+          }
+        }
+        continue;
+      }
+
+      for (let r = 0; r < ROWS; r++) {
+        let gx, gy, segW;
+        const ratio = r / (ROWS - 1);
+
+        if (patternMode === 0) {
+          gy = Math.round(specMaxY - ratio * (specMaxY - specMinY));
+          gx = Math.round(colBotX * (1 - ratio) + colTopX * ratio);
+          segW = Math.round((isTopInfo ? 6 : 7) - ratio * 2);
+        } else if (patternMode === 1) {
+          gx = Math.round(centerGX + normX * botSpan);
+          gy = Math.round(specMaxY - ratio * (specMaxY - specMinY));
+          segW = isTopInfo ? 6 : 7;
+        } else {
+          gx = Math.round(centerGX + normX * botSpan);
+          gy = Math.round(specMinY + ratio * (specMaxY - specMinY));
+          segW = isTopInfo ? 6 : 7;
+        }
+
+        const startX = gx - Math.floor(segW / 2);
+        putDot(startX, gy, hexToRgba(colors.mid, 0.16), false, segW, blockH, null);
+
+        if (r < activeSegs) {
+          const litColor = ratio > 0.8 ? "#f8fafc" : (ratio > 0.45 ? colors.main : colors.mid);
+          const coreColor = ratio > 0.8 ? "#ffffff" : (ratio > 0.45 ? "#f0f9ff" : colors.main);
+          putDot(startX, gy, litColor, true, segW, blockH, coreColor);
+        }
+      }
+
+      if (peakSeg > 0) {
+        const pr = Math.min(ROWS - 1, peakSeg);
+        const ratio = pr / (ROWS - 1);
+        let pgx, pgy, pW;
+        if (patternMode === 0) {
+          pgy = Math.max(specMinY, Math.min(specMaxY, Math.round(specMaxY - ratio * (specMaxY - specMinY)) - 2));
+          pgx = Math.round(colBotX * (1 - ratio) + colTopX * ratio);
+          pW = Math.round((isTopInfo ? 6 : 7) - ratio * 2);
+        } else if (patternMode === 1) {
+          pgx = Math.round(centerGX + normX * botSpan);
+          pgy = Math.max(specMinY, Math.min(specMaxY, Math.round(specMaxY - ratio * (specMaxY - specMinY)) - 2));
+          pW = isTopInfo ? 6 : 7;
+        } else {
+          pgx = Math.round(centerGX + normX * botSpan);
+          pgy = Math.max(specMinY, Math.min(specMaxY, Math.round(specMinY + ratio * (specMaxY - specMinY)) + 2));
+          pW = isTopInfo ? 6 : 7;
+        }
+        putDot(pgx - Math.floor(pW / 2), pgy, "#ffffff", true, pW, 1, "#ffffff");
+      }
+    }
+
+    const activeTag = isMicActive ? "MIC" : (isCapturing ? "PC" : screenTag);
+    drawSmallDotText(activeTag, 4, infoY, colors.main, true);
+
+    const currentSub = subModes[subModeIdx];
+    const nowMs = performance.now();
+
+    if (currentSub === "dolphin") {
+      const startGX = 38;
+      const endGX = gw - 24;
+      for (let wx = startGX; wx < endGX; wx += 2) {
+        const wy = Math.round(infoY + 8 + Math.sin(wx * 0.25 + nowMs * 0.006) * 1.0);
+        putDot(wx, wy, colors.main, true, 1, 1, "#e0f2fe");
+      }
+      const prog = (nowMs * 0.00018) % 1;
+      const dgx = Math.round(startGX + prog * (endGX - startGX));
+      const dgy = Math.round(infoY - 1 + Math.sin(prog * Math.PI * 2) * 1.5);
+      drawDotDolphin(dgx, dgy, Math.floor(nowMs / 130), colors.main);
+    } else if (currentSub === "datetime") {
+      drawSmallDotText(getDateDayTime(), 42, infoY, "#f8fafc", true);
+    } else {
+      drawSmallDotText(formatElapsed(elapsedSec), 52, infoY, "#f8fafc", true);
+    }
+
+    const volStr = isAtt ? "ATT" : `V${String(volume).padStart(2, '0')}`;
+    drawSmallDotText(volStr, gw - 22, infoY, colors.main, true);
+  }
+
+  renderModelFace("dpx-5200m");
+  drawDotVFD();
+</script>
+</body>
+</html>
